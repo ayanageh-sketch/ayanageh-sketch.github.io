@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, inital-scale=1.0" />
+<title></title>
+<style type="text/css">
+
+</style>
+</head>
+<body>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Arkanoid Turbo - تكسير القوالب</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Orbitron', monospace;
+            padding: 15px;
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .game-container {
+            background: rgba(0, 0, 0, 0.55);
+            border-radius: 28px;
+            padding: 15px;
+            backdrop-filter: blur(3px);
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 20px;
+            box-shadow: 0 0 0 3px rgba(255,215,0,0.3), 0 20px 35px rgba(0,0,0,0.5);
+            cursor: none;
+            background: #010314;
+            width: 100%;
+            height: auto;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 15px;
+            background: rgba(10, 20, 35, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(8px);
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: #00000066;
+            padding: 5px 15px;
+            border-radius: 32px;
+            font-size: 0.9rem;
+            font-family: 'Orbitron', monospace;
+            color: #f0f3fa;
+        }
+
+        .stat span {
+            color: #ffd966;
+            font-weight: 800;
+            margin-right: 5px;
+            font-size: 1.1rem;
+        }
+
+        .powerup-indicator {
+            background: #1e1f2c;
+            padding: 5px 15px;
+            border-radius: 32px;
+            font-size: 0.8rem;
+            color: #f5bc70;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: #2a2f45;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            padding: 5px 16px;
+            border-radius: 40px;
+            color: white;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 3px 0 #0f111c;
+            transition: 0.1s;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0f111c;
+        }
+
+        /* نافذة الرسالة المنبثقة - تم اصلاحها */
+        .message-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            visibility: hidden;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        .message-overlay.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .message-box {
+            background: linear-gradient(135deg, #1e2a3a, #0f1722);
+            border-radius: 40px;
+            padding: 30px 40px;
+            text-align: center;
+            border: 2px solid #ffd966;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            transform: scale(0.9);
+            transition: transform 0.2s ease;
+        }
+        .message-overlay.show .message-box {
+            transform: scale(1);
+        }
+        .message-box h2 {
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            font-family: 'Orbitron', monospace;
+        }
+        .message-box p {
+            font-size: 1.1rem;
+            color: #ddd;
+            margin: 15px 0;
+            line-height: 1.5;
+        }
+        .message-box button {
+            background: #f39c12;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 12px 30px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #1e1e2a;
+            transition: 0.2s;
+            box-shadow: 0 4px 0 #b86f0c;
+        }
+        .message-box button:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #b86f0c;
+        }
+        .win-msg h2 { color: #2ecc71; text-shadow: 0 0 5px #2ecc71; }
+        .lose-msg h2 { color: #e74c3c; text-shadow: 0 0 5px #e74c3c; }
+
+        .mobile-controls {
+            display: none;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 15px;
+        }
+        .mobile-btn {
+            background: rgba(42, 47, 69, 0.9);
+            backdrop-filter: blur(10px);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 6px 0 #0f111c;
+            transition: 0.05s linear;
+            touch-action: manipulation;
+        }
+        .mobile-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0f111c;
+            background: #4c5b8c;
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 10px; }
+            .info-panel { flex-direction: column; align-items: stretch; }
+            .stats { justify-content: center; }
+            .controls { justify-content: center; }
+            .mobile-controls { display: flex; }
+            .stat { font-size: 0.8rem; }
+            .message-box { padding: 20px; }
+            .message-box h2 { font-size: 1.5rem; }
+            .message-box button { font-size: 1rem; padding: 10px 25px; }
+        }
+
+        .footer-tip {
+            text-align: center;
+            margin-top: 12px;
+            color: #bbccff;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="game-container">
+        <canvas id="gameCanvas" width="1000" height="600"></canvas>
+        <div class="info-panel">
+            <div class="stats">
+                <div class="stat">💥 النقاط <span id="scoreValue">0</span></div>
+                <div class="stat">❤️ الحياة <span id="livesValue">3</span></div>
+                <div class="stat">🏆 المستوى <span id="levelValue">1</span></div>
+            </div>
+            <div class="powerup-indicator" id="powerupDisplay">
+                <span>✨</span>
+                <span id="powerupText">لا توجد قوى</span>
+            </div>
+            <div class="controls">
+                <button id="resetGameBtn">🔄 إعادة</button>
+                <button id="pauseBtn">⏸️ إيقاف</button>
+            </div>
+        </div>
+        <div class="mobile-controls">
+            <div class="mobile-btn" id="leftBtn" touch-action="none">◀</div>
+            <div class="mobile-btn" id="rightBtn" touch-action="none">▶</div>
+        </div>
+        <div class="footer-tip">
+            🖱️ حرك الماوس/اللمس | ◀ ▶ للجوال | القوى الخاصة تسقط من القوالب
+        </div>
+    </div>
+</div>
+
+<div id="messageOverlay" class="message-overlay">
+    <div id="messageBox" class="message-box">
+        <h2 id="msgTitle">🏆 فوز!</h2>
+        <p id="msgDetail">لقد أكملت المستوى بنجاح!</p>
+        <button id="closeMsgBtn">استمرار 🚀</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // العناصر
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('messageOverlay');
+        const closeBtn = document.getElementById('closeMsgBtn');
+        
+        // الأبعاد الأساسية للعبة
+        const GAME_WIDTH = 1000;
+        const GAME_HEIGHT = 600;
+        canvas.width = GAME_WIDTH;
+        canvas.height = GAME_HEIGHT;
+        
+        // متغيرات اللعبة
+        let ball = { x: GAME_WIDTH/2, y: GAME_HEIGHT - 70, radius: 7, dx: 5.8, dy: -5.8 };
+        let paddle = { width: 130, height: 14, x: (GAME_WIDTH - 130)/2, y: GAME_HEIGHT - 30, speed: 9.5 };
+        let score = 0, lives = 3, level = 1;
+        let gameRunning = true;
+        let paused = false;
+        let animationId = null;
+        let isGameOverFlag = false;  // لمنع ظهور اكتر من رسالة
+        
+        let bricks = [];
+        const BRICK_ROWS = 6, BRICK_COLS = 10;
+        let brickGap = 2;
+        let brickWidth = (GAME_WIDTH / BRICK_COLS) - brickGap;
+        let brickHeight = 18;
+        
+        let powerups = [];
+        const POWERUP_SIZE = 14;
+        let activePowerups = { enlargePaddle: false, multiBall: false, slowMotion: false, fireBall: false };
+        let powerupTimers = {};
+        let extraBalls = [];
+        let trailEffect = [];
+        
+        let rightPressed = false, leftPressed = false;
+        let bricksTotal = 0;
+        
+        // دالة تحجيم CSS
+        function resizeCanvasDisplay() {
+            const container = canvas.parentElement;
+            const maxWidth = container.clientWidth;
+            if (maxWidth < GAME_WIDTH) {
+                canvas.style.width = '100%';
+                canvas.style.height = 'auto';
+            } else {
+                canvas.style.width = `${GAME_WIDTH}px`;
+                canvas.style.height = `${GAME_HEIGHT}px`;
+            }
+        }
+        window.addEventListener('resize', resizeCanvasDisplay);
+        resizeCanvasDisplay();
+        
+        // دالة اغلاق الرسالة واعادة التشغيل
+        function closeMessageAndReset() {
+            overlay.classList.remove('show');
+            if (isGameOverFlag) {
+                // تنفيذ اعادة تشغيل كاملة
+                resetGameFully();
+                isGameOverFlag = false;
+            } else {
+                // في حالة الفوز بالمستوى
+                if (!gameRunning && level <= 10) {
+                    gameRunning = true;
+                    paused = false;
+                    if (animationId) cancelAnimationFrame(animationId);
+                    gameLoop();
+                }
+            }
+        }
+        
+        // دالة اعادة تشغيل كاملة
+        function resetGameFully() {
+            // الغاء كل المؤثرات
+            for(let k in powerupTimers) clearTimeout(powerupTimers[k]);
+            activePowerups = { enlargePaddle: false, multiBall: false, slowMotion: false, fireBall: false };
+            extraBalls = [];
+            powerups = [];
+            trailEffect = [];
+            
+            // اعادة القيم
+            score = 0;
+            lives = 3;
+            level = 1;
+            gameRunning = true;
+            paused = false;
+            isGameOverFlag = false;
+            
+            document.getElementById('scoreValue').innerText = score;
+            document.getElementById('livesValue').innerText = lives;
+            document.getElementById('levelValue').innerText = level;
+            
+            // اعادة بناء المستوى
+            buildLevel();
+            bricksTotal = bricks.length;
+            resetBallPosition();
+            paddle.x = (GAME_WIDTH - paddle.width)/2;
+            updatePowerupDisplay();
+            
+            if(animationId) cancelAnimationFrame(animationId);
+            gameLoop();
+        }
+        
+        // رسالة الخسارة
+        function showLoseMessage() {
+            if(isGameOverFlag) return;
+            isGameOverFlag = true;
+            gameRunning = false;
+            if(animationId) cancelAnimationFrame(animationId);
+            
+            const titleEl = document.getElementById('msgTitle');
+            const detailEl = document.getElementById('msgDetail');
+            const msgBox = document.getElementById('messageBox');
+            
+            titleEl.innerHTML = '💀 هزيمة 💀';
+            detailEl.innerHTML = 'لقد خسرت كل الأرواح... حاول مجدداً! 💔<br>اضغط استمرار للعب مرة أخرى';
+            msgBox.classList.add('lose-msg');
+            msgBox.classList.remove('win-msg');
+            
+            overlay.classList.add('show');
+        }
+        
+        // رسالة الفوز بمستوى
+        function showWinMessage() {
+            gameRunning = false;
+            if(animationId) cancelAnimationFrame(animationId);
+            
+            const titleEl = document.getElementById('msgTitle');
+            const detailEl = document.getElementById('msgDetail');
+            const msgBox = document.getElementById('messageBox');
+            
+            titleEl.innerHTML = '🎉 انتصار! 🎉';
+            detailEl.innerHTML = `🎉 رائع! اجتزت المستوى ${level} 🎉<br>نقاطك: ${score}<br>استعد للمستوى التالي!`;
+            msgBox.classList.add('win-msg');
+            msgBox.classList.remove('lose-msg');
+            
+            overlay.classList.add('show');
+        }
+        
+        // رسالة فوز كامل
+        function showCompleteWinMessage() {
+            gameRunning = false;
+            if(animationId) cancelAnimationFrame(animationId);
+            
+            const titleEl = document.getElementById('msgTitle');
+            const detailEl = document.getElementById('msgDetail');
+            const msgBox = document.getElementById('messageBox');
+            
+            titleEl.innerHTML = '🏆 خارق! 🏆';
+            detailEl.innerHTML = `🏆 لقد أكملت اللعبة بأكملها! 🏆<br>نقاطك النهائية: ${score}<br>تهانينا! 👏`;
+            msgBox.classList.add('win-msg');
+            msgBox.classList.remove('lose-msg');
+            
+            overlay.classList.add('show');
+        }
+        
+        function buildLevel() {
+            bricks = [];
+            let baseStrength = 1;
+            if(level === 1) baseStrength = 1;
+            else if(level === 2) baseStrength = 1;
+            else if(level === 3) baseStrength = 2;
+            else if(level === 4) baseStrength = 2;
+            else baseStrength = 3;
+            
+            brickWidth = (GAME_WIDTH / BRICK_COLS) - brickGap;
+            for(let row = 0; row < BRICK_ROWS; row++) {
+                for(let col = 0; col < BRICK_COLS; col++) {
+                    let shouldExist = true;
+                    if(level >= 3 && row === 0 && (col % 3 === 0)) shouldExist = false;
+                    if(level >= 4 && row === BRICK_ROWS-1 && (col % 2 === 0)) shouldExist = false;
+                    if(level >= 5 && (row+col) % 5 === 0) shouldExist = false;
+                    if(!shouldExist) continue;
+                    
+                    let health = baseStrength;
+                    if(level >= 4 && row === BRICK_ROWS-2) health = 2;
+                    if(level >= 5 && row === 0) health = 3;
+                    
+                    let color = getColorByHealth(health, row, col);
+                    bricks.push({
+                        x: col * (brickWidth + brickGap),
+                        y: row * (brickHeight + brickGap) + 45,
+                        width: brickWidth,
+                        height: brickHeight,
+                        health: health,
+                        maxHealth: health,
+                        color: color,
+                        row: row, col: col
+                    });
+                }
+            }
+            bricksTotal = bricks.length;
+        }
+        
+        function getColorByHealth(health, row, col) {
+            if(health === 3) return '#e34d4d';
+            if(health === 2) return '#f39c12';
+            if(health === 1) return '#2ecc71';
+            if(level > 3) return `hsl(${(row * 15 + col * 25) % 360}, 70%, 58%)`;
+            return '#3498db';
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            let grad = ctx.createLinearGradient(0, 0, 0, GAME_HEIGHT);
+            grad.addColorStop(0, '#050a17');
+            grad.addColorStop(1, '#111a2b');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+            
+            for(let brick of bricks) {
+                if(brick.health <= 0) continue;
+                ctx.fillStyle = brick.color;
+                ctx.fillRect(brick.x, brick.y, brick.width, brick.height);
+                ctx.strokeStyle = '#ffffffcc';
+                ctx.strokeRect(brick.x, brick.y, brick.width, brick.height);
+                if(brick.health > 1) {
+                    ctx.fillStyle = "#fff9c4";
+                    ctx.font = "bold 12px monospace";
+                    ctx.fillText("🛡️".repeat(brick.health-1), brick.x+5, brick.y+15);
+                }
+            }
+            
+            let currentPaddleW = activePowerups.enlargePaddle ? paddle.width * 1.45 : paddle.width;
+            let drawPaddleX = paddle.x;
+            if(activePowerups.enlargePaddle) drawPaddleX = Math.min(Math.max(paddle.x, 0), GAME_WIDTH - currentPaddleW);
+            ctx.fillStyle = "#ffe69b";
+            ctx.fillRect(drawPaddleX, paddle.y, currentPaddleW, paddle.height);
+            ctx.fillStyle = "#f0b27a";
+            ctx.fillRect(drawPaddleX+5, paddle.y-2, currentPaddleW-10, 5);
+            
+            function drawBallWithFire(x,y,r){
+                let grad2 = ctx.createRadialGradient(x-3,y-3,2,x,y,r+2);
+                grad2.addColorStop(0, activePowerups.fireBall ? "#ff8c00" : "#ffe0b3");
+                grad2.addColorStop(1, activePowerups.fireBall ? "#ff2a00" : "#f9d56e");
+                ctx.fillStyle = grad2;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI*2);
+                ctx.fill();
+            }
+            drawBallWithFire(ball.x, ball.y, ball.radius);
+            for(let eb of extraBalls) drawBallWithFire(eb.x, eb.y, eb.radius);
+            
+            for(let p of powerups) {
+                ctx.fillStyle = p.type === 'enlarge' ? '#ffaa44' : (p.type === 'multiBall' ? '#aa66ff' : (p.type === 'slowMo' ? '#44ccff' : '#ff4444'));
+                ctx.fillRect(p.x, p.y, POWERUP_SIZE, POWERUP_SIZE);
+                ctx.fillStyle = "white";
+                ctx.font = "12px monospace";
+                ctx.fillText(p.type === 'enlarge' ? "🔍" : (p.type === 'multiBall' ? "⚾" : (p.type === 'slowMo' ? "🐢" : "🔥")), p.x+2, p.y+12);
+            }
+            for(let t of trailEffect) {
+                ctx.globalAlpha = 0.4;
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, 4, 0, Math.PI*2);
+                ctx.fillStyle = "orange";
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+        
+        function updateGame() {
+            if(!gameRunning || paused) return;
+            
+            let allBalls = [{x: ball.x, y: ball.y, dx: ball.dx, dy: ball.dy, radius: ball.radius, isMain: true}];
+            for(let eb of extraBalls) allBalls.push({x: eb.x, y: eb.y, dx: eb.dx, dy: eb.dy, radius: eb.radius, isMain: false, ref: eb});
+            
+            for(let i=0; i<allBalls.length; i++) {
+                let b = allBalls[i];
+                let speedFactor = activePowerups.slowMotion ? 0.65 : 1.0;
+                let newX = b.x + b.dx * speedFactor;
+                let newY = b.y + b.dy * speedFactor;
+                trailEffect.unshift({x: b.x, y: b.y});
+                if(trailEffect.length > 10) trailEffect.pop();
+                
+                if(newX + b.radius > GAME_WIDTH) { newX = GAME_WIDTH - b.radius; b.dx = -b.dx; }
+                else if(newX - b.radius < 0) { newX = b.radius; b.dx = -b.dx; }
+                if(newY - b.radius < 0) { newY = b.radius; b.dy = -b.dy; }
+                
+                if(newY + b.radius > GAME_HEIGHT) {
+                    if(b.isMain) {
+                        lives--;
+                        document.getElementById('livesValue').innerText = lives;
+                        if(lives <= 0) {
+                            showLoseMessage();
+                            return;
+                        } else { 
+                            resetBallPosition(); 
+                            // نكمل الحلقة بعد اعادة تعيين الكرة الرئيسية
+                            continue;
+                        }
+                    } else {
+                        let idx = extraBalls.findIndex(eb => eb === b.ref);
+                        if(idx !== -1) extraBalls.splice(idx,1);
+                    }
+                    continue;
+                }
+                
+                let currentPaddleW = activePowerups.enlargePaddle ? paddle.width * 1.45 : paddle.width;
+                let paddleLeft = paddle.x;
+                let paddleRight = paddle.x + currentPaddleW;
+                if(newY + b.radius >= paddle.y && newY - b.radius <= paddle.y + paddle.height && newX + b.radius > paddleLeft && newX - b.radius < paddleRight) {
+                    let hitPos = (newX - paddleLeft) / currentPaddleW;
+                    let angle = (hitPos - 0.5) * 1.3;
+                    let speed = Math.hypot(b.dx, b.dy);
+                    let newDirX = Math.sin(angle) * 0.9;
+                    let newDirY = -Math.cos(angle);
+                    let len = Math.hypot(newDirX, newDirY);
+                    newDirX /= len; newDirY /= len;
+                    b.dx = newDirX * speed;
+                    b.dy = newDirY * speed;
+                    newY = paddle.y - b.radius;
+                }
+                
+                for(let j=0; j<bricks.length; j++) {
+                    let brick = bricks[j];
+                    if(brick.health <= 0) continue;
+                    if(newX + b.radius > brick.x && newX - b.radius < brick.x+brick.width && newY + b.radius > brick.y && newY - b.radius < brick.y+brick.height) {
+                        let damage = activePowerups.fireBall ? 2 : 1;
+                        brick.health -= damage;
+                        if(brick.health <= 0) {
+                            let points = (brick.maxHealth === 3 ? 30 : (brick.maxHealth === 2 ? 20 : 10));
+                            score += points;
+                            document.getElementById('scoreValue').innerText = score;
+                            bricksTotal--;
+                            if(Math.random() < 0.35) {
+                                let types = ['enlarge', 'multiBall', 'slowMo', 'fireBall'];
+                                let randType = types[Math.floor(Math.random()*types.length)];
+                                powerups.push({ x: brick.x + brick.width/2 - POWERUP_SIZE/2, y: brick.y + brick.height/2, type: randType, width: POWERUP_SIZE, height: POWERUP_SIZE });
+                            }
+                        } else { brick.color = getColorByHealth(brick.health, brick.row, brick.col); }
+                        let overlapLeft = (newX + b.radius) - brick.x;
+                        let overlapRight = (brick.x + brick.width) - (newX - b.radius);
+                        let overlapTop = (newY + b.radius) - brick.y;
+                        let overlapBottom = (brick.y + brick.height) - (newY - b.radius);
+                        let min = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+                        if(min === overlapLeft || min === overlapRight) b.dx = -b.dx;
+                        else b.dy = -b.dy;
+                        break;
+                    }
+                }
+                b.x = newX; b.y = newY;
+                if(b.ref) { b.ref.x = newX; b.ref.y = newY; b.ref.dx = b.dx; b.ref.dy = b.dy; }
+                else { ball.x = newX; ball.y = newY; ball.dx = b.dx; ball.dy = b.dy; }
+            }
+            
+            if(bricksTotal <= 0) { 
+                if(level < 10) {
+                    level++;
+                    document.getElementById('levelValue').innerText = level;
+                    buildLevel();
+                    bricksTotal = bricks.length;
+                    resetBallPosition();
+                    paddle.x = (GAME_WIDTH - paddle.width)/2;
+                    showWinMessage();
+                } else {
+                    showCompleteWinMessage();
+                }
+                return;
+            }
+            
+            for(let i=0;i<powerups.length;i++) {
+                let p = powerups[i];
+                p.y += 4.2;
+                if(p.y + POWERUP_SIZE > GAME_HEIGHT) { powerups.splice(i,1); i--; continue; }
+                let curPaddleW = activePowerups.enlargePaddle ? paddle.width * 1.45 : paddle.width;
+                if(p.y + POWERUP_SIZE > paddle.y && p.x + POWERUP_SIZE > paddle.x && p.x < paddle.x + curPaddleW && p.y < paddle.y + paddle.height) {
+                    activatePowerup(p.type);
+                    powerups.splice(i,1); i--;
+                }
+            }
+            
+            if(rightPressed && paddle.x + (activePowerups.enlargePaddle ? paddle.width*1.45 : paddle.width) < GAME_WIDTH) paddle.x += paddle.speed;
+            if(leftPressed && paddle.x > 0) paddle.x -= paddle.speed;
+            paddle.x = Math.min(Math.max(paddle.x, 0), GAME_WIDTH - (activePowerups.enlargePaddle ? paddle.width*1.45 : paddle.width));
+        }
+        
+        function activatePowerup(type) {
+            if(type === 'enlarge') { activePowerups.enlargePaddle = true; setPowerupTimeout('enlargePaddle', 7000); }
+            else if(type === 'multiBall') { if(extraBalls.length < 4) { extraBalls.push({x: ball.x+12, y: ball.y, dx: -4.5, dy: -5, radius: 6}); extraBalls.push({x: ball.x-12, y: ball.y, dx: 5.2, dy: -5, radius: 6}); } }
+            else if(type === 'slowMo') { activePowerups.slowMotion = true; setPowerupTimeout('slowMotion', 6000); }
+            else if(type === 'fireBall') { activePowerups.fireBall = true; setPowerupTimeout('fireBall', 8000); }
+            updatePowerupDisplay();
+        }
+        function setPowerupTimeout(key, ms) { if(powerupTimers[key]) clearTimeout(powerupTimers[key]); powerupTimers[key] = setTimeout(() => { activePowerups[key] = false; updatePowerupDisplay(); }, ms); }
+        function updatePowerupDisplay() { let text = ''; if(activePowerups.enlargePaddle) text += '🔍 توسيع '; if(activePowerups.multiBall) text += '⚾ كرات '; if(activePowerups.slowMotion) text += '🐢 تباطؤ '; if(activePowerups.fireBall) text += '🔥 نارية '; if(!text) text = 'لا توجد قوى'; document.getElementById('powerupText').innerText = text; }
+        function resetBallPosition() { ball.x = GAME_WIDTH/2; ball.y = GAME_HEIGHT - 70; ball.dx = (Math.random() > 0.5 ? 5.6 : -5.6); ball.dy = -5.6; extraBalls = []; for(let k in powerupTimers) clearTimeout(powerupTimers[k]); activePowerups = { enlargePaddle: false, multiBall: false, slowMotion: false, fireBall: false }; updatePowerupDisplay(); }
+        
+        function gameLoop() { 
+            updateGame(); 
+            draw(); 
+            if(gameRunning || paused) animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        // أحداث
+        function handleMouseMove(e) {
+            let rect = canvas.getBoundingClientRect();
+            let scaleX = GAME_WIDTH / rect.width;
+            let mouseCanvasX = (e.clientX - rect.left) * scaleX;
+            let curWidth = activePowerups.enlargePaddle ? paddle.width*1.45 : paddle.width;
+            let newX = mouseCanvasX - curWidth/2;
+            paddle.x = Math.min(Math.max(newX, 0), GAME_WIDTH - curWidth);
+        }
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); let rect = canvas.getBoundingClientRect(); let touch = e.touches[0]; let scaleX = GAME_WIDTH / rect.width; let touchX = (touch.clientX - rect.left) * scaleX; let curWidth = activePowerups.enlargePaddle ? paddle.width*1.45 : paddle.width; paddle.x = Math.min(Math.max(touchX - curWidth/2, 0), GAME_WIDTH - curWidth); });
+        
+        document.addEventListener('keydown', (e) => { 
+            if(e.key === 'ArrowRight') { rightPressed = true; e.preventDefault(); }
+            else if(e.key === 'ArrowLeft') { leftPressed = true; e.preventDefault(); }
+            if(e.key === ' ' || e.key === 'Space') { e.preventDefault(); if((!gameRunning || isGameOverFlag) && !overlay.classList.contains('show')) resetGameFully(); else if(gameRunning) { paused = !paused; document.getElementById('pauseBtn').innerText = paused ? '▶️ استئناف' : '⏸️ إيقاف'; } }
+        });
+        document.addEventListener('keyup', (e) => { if(e.key === 'ArrowRight') rightPressed = false; if(e.key === 'ArrowLeft') leftPressed = false; });
+        
+        document.getElementById('resetGameBtn').onclick = () => { resetGameFully(); if(overlay.classList.contains('show')) overlay.classList.remove('show'); };
+        document.getElementById('pauseBtn').onclick = () => { if(gameRunning && !isGameOverFlag){ paused = !paused; document.getElementById('pauseBtn').innerText = paused ? '▶️ استئناف' : '⏸️ إيقاف'; } };
+        
+        // زر الاستمرار - تم اصلاحه بشكل كامل
+        closeBtn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMessageAndReset();
+        };
+        
+        // أزرار التحكم الجوال
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        
+        leftBtn.addEventListener('mousedown', (e) => { e.preventDefault(); leftPressed = true; });
+        leftBtn.addEventListener('mouseup', () => { leftPressed = false; });
+        leftBtn.addEventListener('mouseleave', () => { leftPressed = false; });
+        leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); leftPressed = true; });
+        leftBtn.addEventListener('touchend', (e) => { e.preventDefault(); leftPressed = false; });
+        
+        rightBtn.addEventListener('mousedown', (e) => { e.preventDefault(); rightPressed = true; });
+        rightBtn.addEventListener('mouseup', () => { rightPressed = false; });
+        rightBtn.addEventListener('mouseleave', () => { rightPressed = false; });
+        rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); rightPressed = true; });
+        rightBtn.addEventListener('touchend', (e) => { e.preventDefault(); rightPressed = false; });
+        
+        // بدء اللعبة
+        buildLevel();
+        bricksTotal = bricks.length;
+        gameLoop();
+    })();
+</script>
+</body>
+</html>
+<script type="text/javascript">
+(function() {
+
+})();
+</script>
+</body>
+</html>
